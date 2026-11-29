@@ -26,7 +26,7 @@ function TodoForm({ initial, onSubmit, onCancel }: TodoFormProps) {
             <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description" />
             <div className="card-actions">
                 <button type="submit">{initial ? "Save" : "Add"}</button>
-                {initial && <button type="button" onClick={onCancel}>Batal</button>}
+                {initial && <button type="button" onClick={onCancel}>Cancel</button>}
             </div>
         </form>
     );
