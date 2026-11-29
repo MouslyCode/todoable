@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
-import type { Todo } from "./types";
+import type { Filter, Todo } from "./types";
 import MainContent from "./components/MainContent";
 import TodoForm from "./components/TodoForm";
 import Navbar from "./components/Navbar";
 import "./App.css";
 import Modal from "./components/Model";
+import FilterBar from "./components/FilterBar";
 
 function App() {
   const [todos, setTodos] = useState<Todo[]>(() =>
@@ -30,6 +31,14 @@ function App() {
 
   const deleteTodo = (id: number) => setTodos(todos.filter((t) => t.id !== id));
 
+  const [filter, setFilter] = useState<Filter>("all");
+
+  const filteredTodos = todos.filter((t) => {
+    if (filter === "active") return !t.done;
+    if (filter === "done") return t.done;
+    return true;
+  });
+
   return (
     <div className="app">
       <Navbar />
@@ -39,12 +48,20 @@ function App() {
           <h2 className="section-title">Add Todo</h2>
           <TodoForm onSubmit={addTodo} />
         </aside>
-
-        <MainContent todos={todos} onToggle={toggleTodo} onEdit={setEditing} onDelete={deleteTodo} />
+        <section>
+          <h2 className="section-title">Todo List</h2>
+          <FilterBar current={filter} onChange={setFilter} />
+          <MainContent
+            todos={filteredTodos}
+            onToggle={toggleTodo}
+            onEdit={setEditing}
+            onDelete={deleteTodo}
+          />
+        </section>
       </div>
 
       {editing && (
-        <Modal title="Edit Kegiatan" onClose={() => setEditing(null)}>
+        <Modal title="Edit Todo" onClose={() => setEditing(null)}>
           <TodoForm
             initial={editing}
             onSubmit={updateTodo}

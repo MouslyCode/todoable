@@ -24,10 +24,11 @@ function Card({ todo, onToggle, onEdit, onDelete }: CardProps) {
             </div>
             <div className="card-actions">
                 <button
-                    className="icon-btn"
+                    className={`icon-btn ${todo.done ? "invisible" : ""}`}
                     onClick={() => onEdit(todo)}
                     aria-label={`Edit: ${todo.title}`}
                     title="Edit"
+                    disabled={todo.done}
                 >
                     <img src={editIcon} alt="" />
                 </button>

@@ -10,6 +10,7 @@ body {
 .app h1 { font-weight: 400; font-size: 2rem; margin: 0 0 1.5rem; }
 .section-title { font-weight: 400; font-size: 1.3rem; margin: 2rem 0 0.75rem; }
 
+
 .container{
     display:flex;
     flex-direction: row;
@@ -17,6 +18,10 @@ body {
     justify-content: center;
     gap: 12px;
     margin-bottom: 18px;
+    background: #fefdfa;
+    padding-top: 12px;
+    padding-bottom: 12px;
+    border-radius: 4px;
 }
 
 .container h1 {
@@ -68,7 +73,7 @@ body {
   padding: 0.9rem 0.75rem;
   border: none;
   margin-bottom: 2px;
-  background: white;
+  background: #fefdfa;
   border-radius: 6px;
   transition: background 0.15s;
 }
@@ -168,7 +173,7 @@ body {
   background: #f8f7f3;
 }
 .todo-form input {
-  font-family: Georgia, serif;
+  font-family: monospace;
   padding: 0.5rem;
   border: 1px solid #1c2b2d;
   background: #fff;
@@ -199,6 +204,21 @@ body {
 .icon-btn:hover {
   opacity: 1;
   background: rgba(28, 43, 45, 0.1);
+}
+
+.icon-btn.invisible {
+  visibility: hidden;
+}
+
+.filter-bar {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.filter-bar button.active {
+  background: #1c2b2d;
+  color: #f4f3ee;
 }
 
 @media (max-width: 800px) {

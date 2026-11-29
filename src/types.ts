@@ -4,3 +4,5 @@ export type Todo = {
     description: string;
     done: boolean;
 };
+
+export type Filter = "all" | "active" | "done";

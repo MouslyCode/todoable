@@ -11,7 +11,6 @@ type Props = {
 function MainContent({ todos, onToggle, onEdit, onDelete }: Props) {
     return (
         <main>
-            <h2 className="section-title">Todo List</h2>
             {todos.length === 0 && <p className="meta">There is no todo</p>}
             <ul className="card-list">
                 {todos.map((t) => (
