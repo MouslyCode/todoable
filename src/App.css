@@ -221,6 +221,17 @@ body {
   color: #f4f3ee;
 }
 
+.error {
+  font-family: system-ui, sans-serif;
+  font-size: 0.75rem;
+  color: #a32d2d;
+  margin: 0;
+}
+
+.todo-form input[aria-invalid="true"] {
+  border-color: #a32d2d;
+}
+
 @media (max-width: 800px) {
   .layout {
     grid-template-columns: 1fr;
