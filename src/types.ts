@@ -6,3 +6,5 @@ export type Todo = {
 };
 
 export type Filter = "all" | "active" | "done";
+
+export type Errors = { title?: string; description?: string };

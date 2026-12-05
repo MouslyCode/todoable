@@ -1,14 +1,13 @@
 import { use, useState } from "react";
 import type { FormEvent } from "react";
 import type { Todo } from "../types";
+import type { Errors } from "../types";
 
 type TodoFormProps = {
     initial?: Todo;
     onSubmit: (data: { title: string; description: string }) => void;
     onCancel?: () => void;
 };
-
-type Errors = { title?: string; description?: string };
 
 function validate(title: string, description: string): Errors {
     const errors: Errors = {};
