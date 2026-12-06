@@ -405,23 +405,50 @@ button:disabled {
 
 /* tombol utama: Add, Save, Start, Pause */
 button[type="submit"],
-.timer-actions button:first-child {
+.btn-primary, .timer-actions button:first-child {
   color: #f4f3ee;
   background: #f27e50;
   border-color: #f27e50;
 }
 
 button[type="submit"]:hover,
-.timer-actions button:first-child:hover:not(:disabled) {
+.btn-primary:hover:not(:disabled), .timer-actions button:first-child:hover:not(:disabled) {
   color: #f4f3ee;
   background: #d25c2d;
   border-color: #d25c2d;
+}
+
+.btn-primary:disabled {
+  color: #ffffff;
+  background: #f27e50;
+  border-color: #f27e50;
 }
 
 /* Add melebar penuh di panel */
 .panel .todo-form button[type="submit"] {
   width: 100%;
 }
+
+.joke-panel {
+  max-width: 720px;
+}
+
+.joke-panel .joke-text p {
+  font-size: 1.4rem;
+  line-height: 1.4;
+}
+
+.joke-panel .btn-primary {
+  width: auto;
+}
+
+.joke-text p {
+  margin: 0 0 0.4rem;
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+
+.joke-text .punch { font-weight: 500; }
 
 @media (max-width: 800px) {
 

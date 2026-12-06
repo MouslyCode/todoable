@@ -9,6 +9,7 @@ import FilterBar from "./components/FilterBar";
 import { Route, Routes } from "react-router-dom";
 import Stats from "./components/Stats";
 import FocusTimer from "./components/FocusTimer";
+import Jokes from "./pages/Jokes";
 
 function App() {
   const [todos, setTodos] = useState<Todo[]>(() =>
@@ -78,7 +79,7 @@ function App() {
               </aside>
             </div>
           } />
-          <Route path="/api" element={<div></div>} />
+          <Route path="/api" element={<Jokes />} />
         </Routes>
       </div>
 
