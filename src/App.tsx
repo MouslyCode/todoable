@@ -4,8 +4,11 @@ import MainContent from "./components/MainContent";
 import TodoForm from "./components/TodoForm";
 import Navbar from "./components/Navbar";
 import "./App.css";
-import Modal from "./components/Model";
+import Modal from "./components/Modal";
 import FilterBar from "./components/FilterBar";
+import { Route, Routes } from "react-router-dom";
+import Stats from "./components/Stats";
+import FocusTimer from "./components/FocusTimer";
 
 function App() {
   const [todos, setTodos] = useState<Todo[]>(() =>
@@ -43,22 +46,42 @@ function App() {
     <div className="app">
       <Navbar />
 
-      <div className="layout">
-        <aside className="sidebar">
-          <h2 className="section-title">Add Todo</h2>
-          <TodoForm onSubmit={addTodo} />
-        </aside>
-        <section>
-          <h2 className="section-title">Todo List</h2>
-          <FilterBar current={filter} onChange={setFilter} />
-          <MainContent
-            todos={filteredTodos}
-            onToggle={toggleTodo}
-            onEdit={setEditing}
-            onDelete={deleteTodo}
-          />
-        </section>
+      <div className="content">
+        <Routes>
+          <Route path="/" element={
+            <div className="home">
+              <div className="home-main">
+                <section>
+                  <h1 className="hero-title">What's the doable for today?</h1>
+                </section>
+                <section>
+                  <div className="list-header">
+                    <h2 className="section-title">Todo List</h2>
+                    <FilterBar current={filter} onChange={setFilter} />
+                  </div>
+                  <MainContent
+                    todos={filteredTodos}
+                    onToggle={toggleTodo}
+                    onEdit={setEditing}
+                    onDelete={deleteTodo}
+                  />
+                </section>
+              </div>
+
+              <aside className="right-column">
+                <div className="panel">
+                  <h2 className="section-title">Add Todo</h2>
+                  <TodoForm onSubmit={addTodo} />
+                </div>
+                <Stats todos={todos} />
+                <FocusTimer />
+              </aside>
+            </div>
+          } />
+          <Route path="/api" element={<div></div>} />
+        </Routes>
       </div>
+
 
       {editing && (
         <Modal title="Edit Todo" onClose={() => setEditing(null)}>
