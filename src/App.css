@@ -454,8 +454,13 @@ button[type="submit"]:hover,
 .joke-text .punch { font-weight: 500; }
 
 @media (max-width: 800px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 5.5rem;
+  }
 
-  .app { grid-template-columns: 1fr; padding-bottom: 5.5rem; }
+  .content { grid-column: 1; }
+
   .side-nav {
     width: auto;
     position: fixed;
@@ -465,9 +470,13 @@ button[type="submit"]:hover,
     justify-content: center;
     padding: 0.5rem;
     z-index: 5;
+    background: #ffffff;
+    box-shadow: 5px 5px 10px 2px rgba(0, 0, 0, 0.1);
   }
+
   .side-nav ul { flex-direction: row; }
   .side-logo { display: none; }
-  .home { grid-template-columns: 1fr; }
+
+  .home { grid-template-columns: minmax(0, 1fr); }
   .right-column { position: static; }
 }
