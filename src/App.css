@@ -30,11 +30,14 @@ body {
 
 .side-nav {
   position: fixed;
+  top: 1rem;
+  left: 1rem;
+  box-sizing: border-box;
   height: calc(100vh - 2rem);
   display: flex;
   flex-direction: column;
   align-items: center;
-  width:60px;
+  width: 60px;
   gap: 2rem;
   padding: 1rem 0;
   background: #e9e6dc;
@@ -466,6 +469,5 @@ button[type="submit"]:hover,
   .side-nav ul { flex-direction: row; }
   .side-logo { display: none; }
   .home { grid-template-columns: 1fr; }
-  .right-panel { position: static; }
-
+  .right-column { position: static; }
 }
