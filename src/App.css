@@ -58,10 +58,9 @@ body {
   justify-content: center;
   width: 48px;
   height: 48px;
+  box-sizing: border-box;
   border-radius: 2px;
-  border-width: thin;
-  border: solid;
-  border-color: #e9e6dc; 
+  border: 2px solid #e9e6dc;
   color: #1c2b2d;
   transition: background 0.15s, color 0.15s;
 }
@@ -69,8 +68,6 @@ body {
 .side-link:hover { background: #dfdbcf }
 .side-link.active { 
   background: #f6c7b4; 
-  border-width: thin;
-  border: solid;
   border-color: #F27E50; 
 }
 .side-link:focus-visible { outline: 2px solid #1c2b2d; outline-offset: 2px; }
