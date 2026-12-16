@@ -223,6 +223,46 @@ app.get("/todos", (_req, res) => {
     res.json(todos);
 });
 
+app.post("/todos", (req, res) => {
+    const { title, description } = req.body;
+    if (typeof title !== "string" || typeof description !== "string") {
+        res.status(400).json({ error: "Title and description are required" });
+        return;
+    }
+    todos.push({
+        id: Uint32Array.from(crypto.getRandomValues(new Uint32Array(1)))[0],
+        title,
+        description,
+        done: false,
+    });
+    res.status(201).json({ message: "Todo created successfully" });
+});
+
+app.put("/todos/:id", (req, res) => {
+    const todoId = parseInt(req.params.id, 10);
+    const todo = todos.find((t) => t.id === todoId);
+    if (!todo) {
+        res.status(404).json({ error: "Todo not found" });
+        return;
+    }
+    const { title, description } = req.body;
+
+    todo.title = title;
+    todo.description = description;
+    res.json({ message: "Todo updated successfully" });
+});
+
+app.delete("/todos/:id", (req, res) => {
+    const todoId = parseInt(req.params.id, 10);
+    const todoIndex = todos.findIndex((t) => t.id === todoId);
+    if (todoIndex === -1) {
+        res.status(404).json({ error: "Todo not found" });
+        return;
+    }
+    todos.splice(todoIndex, 1);
+    res.json({ message: "Todo deleted successfully" });
+});
+
 app.get("/admin/users", authenticate, requireAdmin, (_req, res) => {
     res.json(users.map(({ id, email, role }) => ({ id, email, role })));
 });
