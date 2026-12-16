@@ -1,0 +1,72 @@
+# Todoable API server
+
+## Install and run
+
+From this directory, install dependencies and start the development server:
+
+```sh
+npm install
+```
+
+Set a JWT secret of at least 32 bytes. To create an admin for testing, also set
+both bootstrap variables before starting the server. Bootstrap accounts are
+created at startup and are not created through public registration.
+
+PowerShell example:
+
+```powershell
+$env:JWT_SECRET = (node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))")
+$env:BOOTSTRAP_ADMIN_EMAIL = "admin@example.com"
+$env:BOOTSTRAP_ADMIN_PASSWORD = "AdminPassword123!"
+npm run dev
+```
+
+The server listens on port `3000`. If the bootstrap variables are omitted, use
+the public registration route to create a regular user.
+
+## Endpoints
+
+- `POST /auth/register` — JSON body: `{"email":"user@example.com","password":"Password123!"}`
+- `POST /auth/login` — same JSON body; returns a one-hour JWT
+- `POST /auth/logout` — requires `Authorization: Bearer <token>` and revokes that token
+- `GET /todos` — requires authentication
+- `GET /admin/users` — requires an admin token; password hashes are never returned
+
+New registrations always receive the `user` role. A bootstrap admin can be
+created with `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`.
+
+## Test with curl
+
+Register a regular user:
+
+```sh
+curl -X POST http://localhost:3000/auth/register -H "Content-Type: application/json" -d "{\"email\":\"user@example.com\",\"password\":\"Password123!\"}"
+```
+
+Log in and copy the returned `token`:
+
+```sh
+curl -X POST http://localhost:3000/auth/login -H "Content-Type: application/json" -d "{\"email\":\"user@example.com\",\"password\":\"Password123!\"}"
+```
+
+Use that token to access todos:
+
+```sh
+curl http://localhost:3000/todos -H "Authorization: Bearer <token>"
+```
+
+Use the bootstrap admin's credentials to log in, then call the admin endpoint:
+
+```sh
+curl http://localhost:3000/admin/users -H "Authorization: Bearer <admin-token>"
+```
+
+Log out a token:
+
+```sh
+curl -X POST http://localhost:3000/auth/logout -H "Authorization: Bearer <token>"
+```
+
+Users, todos, and revoked tokens are held in memory and are cleared when the
+server restarts. Set a strong, private `JWT_SECRET` in deployment and do not
+reuse the example credentials.
