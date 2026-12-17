@@ -238,18 +238,38 @@ app.post("/todos", (req, res) => {
     res.status(201).json({ message: "Todo created successfully" });
 });
 
-app.put("/todos/:id", (req, res) => {
+app.patch("/todos/:id", (req, res) => {
     const todoId = parseInt(req.params.id, 10);
     const todo = todos.find((t) => t.id === todoId);
     if (!todo) {
         res.status(404).json({ error: "Todo not found" });
         return;
     }
-    const { title, description } = req.body;
 
-    todo.title = title;
-    todo.description = description;
-    res.json({ message: "Todo updated successfully" });
+    const { title, description, done } = req.body ?? {};
+
+    if (title === undefined && description === undefined && done === undefined) {
+        res.status(400).json({ error: "Provide at least one field to update" });
+        return;
+    }
+    if (title !== undefined && (typeof title !== "string" || title.trim() === "")) {
+        res.status(400).json({ error: "Title must be a non-empty string" });
+        return;
+    }
+    if (description !== undefined && typeof description !== "string") {
+        res.status(400).json({ error: "Description must be a string" });
+        return;
+    }
+    if (done !== undefined && typeof done !== "boolean") {
+        res.status(400).json({ error: "Done must be true or false" });
+        return;
+    }
+
+    if (title !== undefined) todo.title = title.trim();
+    if (description !== undefined) todo.description = description;
+    if (done !== undefined) todo.done = done;
+
+    res.json(todo);
 });
 
 app.delete("/todos/:id", (req, res) => {
