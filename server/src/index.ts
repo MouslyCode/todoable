@@ -229,13 +229,21 @@ app.post("/todos", (req, res) => {
         res.status(400).json({ error: "Title and description are required" });
         return;
     }
+
+    const id = Uint32Array.from(crypto.getRandomValues(new Uint32Array(1)))[0];
+
     todos.push({
-        id: Uint32Array.from(crypto.getRandomValues(new Uint32Array(1)))[0],
+        id: id,
         title,
         description,
         done: false,
     });
-    res.status(201).json({ message: "Todo created successfully" });
+    res.status(201).json({
+        id: id,
+        title: title,
+        description: description,
+        message: "Todo created successfully"
+    });
 });
 
 app.patch("/todos/:id", (req, res) => {
@@ -269,7 +277,9 @@ app.patch("/todos/:id", (req, res) => {
     if (description !== undefined) todo.description = description;
     if (done !== undefined) todo.done = done;
 
-    res.json(todo);
+    res.json(
+        todo
+    );
 });
 
 app.delete("/todos/:id", (req, res) => {
@@ -280,7 +290,10 @@ app.delete("/todos/:id", (req, res) => {
         return;
     }
     todos.splice(todoIndex, 1);
-    res.json({ message: "Todo deleted successfully" });
+    res.json({
+        id: todoId,
+        message: "Todo deleted successfully"
+    });
 });
 
 app.get("/admin/users", authenticate, requireAdmin, (_req, res) => {
