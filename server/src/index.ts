@@ -57,6 +57,7 @@ let todos: Todo[] = [
     { id: 1, title: "Homelab Devops", description: "Simple homelabs using virtual machine", done: false },
     { id: 2, title: "ERD Clinic Management", description: "Assignment for Database System", done: true },
 ];
+let nextTodoId = Math.max(0, ...todos.map((todo) => todo.id)) + 1;
 
 const users: User[] = [];
 const revokedTokens = new Map<string, number>();
@@ -230,7 +231,7 @@ app.post("/todos", (req, res) => {
         return;
     }
 
-    const id = Uint32Array.from(crypto.getRandomValues(new Uint32Array(1)))[0];
+    const id = nextTodoId++;
 
     todos.push({
         id: id,
