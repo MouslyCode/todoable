@@ -26,6 +26,17 @@ the public registration route to create a regular user.
 The server requires Node.js 22.5 or later; todos and users are stored in the
 `todoable.sqlite` file in this directory, created automatically on startup.
 
+## Source structure
+
+- `src/app.ts` configures Express and mounts the route modules.
+- `src/routes/` defines auth, todo, and admin endpoints.
+- `src/controllers/` contains endpoint handlers.
+- `src/middleware/` contains authentication, authorization, and login rate limiting.
+- `src/config/` initializes the SQLite database and authentication settings.
+- `src/repositories/` contains database queries; `src/services/` contains token and
+  bootstrap-admin logic.
+- `src/index.ts` creates the bootstrap admin and starts the server.
+
 ## Endpoints
 
 - `POST /auth/register` — JSON body: `{"email":"user@example.com","password":"Password123!"}`
