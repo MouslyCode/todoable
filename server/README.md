@@ -23,11 +23,15 @@ npm run dev
 
 The server listens on port `3000`. If the bootstrap variables are omitted, use
 the public registration route to create a regular user.
+The server requires Node.js 22.5 or later; todos and users are stored in the
+`todoable.sqlite` file in this directory, created automatically on startup.
 
 ## Endpoints
 
 - `POST /auth/register` — JSON body: `{"email":"user@example.com","password":"Password123!"}`
-- `POST /auth/login` — same JSON body; returns a one-hour JWT
+- `POST /auth/login` — same JSON body; returns a one-hour JWT; after 5 failed
+  attempts from an IP within 15 minutes, further attempts return `429` until
+  the window expires. Successful logins do not count.
 - `POST /auth/logout` — requires `Authorization: Bearer <token>` and revokes that token
 - `GET /todos` — requires authentication
 - `GET /admin/users` — requires an admin token; password hashes are never returned
@@ -67,6 +71,7 @@ Log out a token:
 curl -X POST http://localhost:3000/auth/logout -H "Authorization: Bearer <token>"
 ```
 
-Users, todos, and revoked tokens are held in memory and are cleared when the
-server restarts. Set a strong, private `JWT_SECRET` in deployment and do not
-reuse the example credentials.
+Revoked tokens are held in memory and are cleared when the server restarts.
+Login rate-limit counters are also held in memory and reset on restart. Set a
+strong, private `JWT_SECRET` in deployment and do not reuse the example
+credentials.

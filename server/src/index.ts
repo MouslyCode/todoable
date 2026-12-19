@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
+import { fileURLToPath } from "node:url";
 import bcrypt from "bcrypt";
 import cors from "cors";
+import { rateLimit } from "express-rate-limit";
 import express, { type RequestHandler } from "express";
 import jwt from "jsonwebtoken";
 
@@ -14,6 +17,20 @@ type Todo = {
 type UserRole = "admin" | "user";
 
 type User = {
+    id: string;
+    email: string;
+    passwordHash: string;
+    role: UserRole;
+};
+
+type TodoRow = {
+    id: number;
+    title: string;
+    description: string;
+    done: number;
+};
+
+type UserRow = {
     id: string;
     email: string;
     passwordHash: string;
@@ -53,14 +70,76 @@ const PASSWORD_HASH_ROUNDS = 12;
 app.use(cors());
 app.use(express.json());
 
-let todos: Todo[] = [
-    { id: 1, title: "Homelab Devops", description: "Simple homelabs using virtual machine", done: false },
-    { id: 2, title: "ERD Clinic Management", description: "Assignment for Database System", done: true },
-];
-let nextTodoId = Math.max(0, ...todos.map((todo) => todo.id)) + 1;
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    skipSuccessfulRequests: true,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (_req, res) => {
+        res.status(429).json({ error: "Too many login attempts. Please try again later." });
+    },
+});
 
-const users: User[] = [];
+const database = new DatabaseSync(fileURLToPath(new URL("../todoable.sqlite", import.meta.url)));
+database.exec(`
+    CREATE TABLE IF NOT EXISTS todos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL,
+        done INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1))
+    );
+    CREATE TABLE IF NOT EXISTS users (
+        id TEXT PRIMARY KEY,
+        email TEXT NOT NULL UNIQUE,
+        password_hash TEXT NOT NULL,
+        role TEXT NOT NULL CHECK (role IN ('admin', 'user'))
+    );
+    CREATE TABLE IF NOT EXISTS app_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+    );
+`);
+
+const defaultTodosSeeded = database.prepare(
+    "SELECT 1 FROM app_settings WHERE key = 'default_todos_seeded'",
+).get();
+if (!defaultTodosSeeded) {
+    database.prepare(
+        "INSERT OR IGNORE INTO todos (id, title, description, done) VALUES (?, ?, ?, ?)",
+    ).run(1, "Homelab Devops", "Simple homelabs using virtual machine", 0);
+    database.prepare(
+        "INSERT OR IGNORE INTO todos (id, title, description, done) VALUES (?, ?, ?, ?)",
+    ).run(2, "ERD Clinic Management", "Assignment for Database System", 1);
+    database.prepare(
+        "INSERT INTO app_settings (key, value) VALUES ('default_todos_seeded', 'true')",
+    ).run();
+}
+
 const revokedTokens = new Map<string, number>();
+
+function findUserById(id: string): User | undefined {
+    const row = database.prepare(
+        "SELECT id, email, password_hash AS passwordHash, role FROM users WHERE id = ?",
+    ).get(id) as UserRow | undefined;
+    return row;
+}
+
+function findUserByEmail(email: string): User | undefined {
+    const row = database.prepare(
+        "SELECT id, email, password_hash AS passwordHash, role FROM users WHERE email = ?",
+    ).get(email) as UserRow | undefined;
+    return row;
+}
+
+function toTodo(row: TodoRow): Todo {
+    return {
+        id: row.id,
+        title: row.title,
+        description: row.description,
+        done: row.done === 1,
+    };
+}
 
 function isCredentials(body: unknown): body is Credentials {
     if (typeof body !== "object" || body === null || Array.isArray(body)) {
@@ -110,7 +189,7 @@ const authenticate: RequestHandler = (req, res, next) => {
             }
         }
 
-        const user = users.find((candidate) => candidate.id === claims.sub);
+        const user = findUserById(claims.sub);
         if (!user || revokedTokens.has(claims.jti)) {
             res.status(401).json({ error: "Invalid or expired token" });
             return;
@@ -161,7 +240,7 @@ app.post("/auth/register", async (req, res) => {
         res.status(400).json({ error: "Password must be 8-72 bytes" });
         return;
     }
-    if (users.some((user) => user.email === email)) {
+    if (findUserByEmail(email)) {
         res.status(409).json({ error: "Email is already registered" });
         return;
     }
@@ -172,19 +251,25 @@ app.post("/auth/register", async (req, res) => {
         passwordHash: await bcrypt.hash(req.body.password, PASSWORD_HASH_ROUNDS),
         role: "user",
     };
-    users.push(user);
+    const result = database.prepare(
+        "INSERT INTO users (id, email, password_hash, role) VALUES (?, ?, ?, ?) ON CONFLICT(email) DO NOTHING",
+    ).run(user.id, user.email, user.passwordHash, user.role);
+    if (Number(result.changes) === 0) {
+        res.status(409).json({ error: "Email is already registered" });
+        return;
+    }
 
     res.status(201).json({ id: user.id, email: user.email, role: user.role });
 });
 
-app.post("/auth/login", async (req, res) => {
+app.post("/auth/login", loginLimiter, async (req, res) => {
     if (!isCredentials(req.body)) {
         res.status(400).json({ error: "Email and password are required" });
         return;
     }
 
     const email = normalizeEmail(req.body.email);
-    const user = users.find((candidate) => candidate.email === email);
+    const user = findUserByEmail(email);
     if (
         !user
         || Buffer.byteLength(req.body.password, "utf8") > 72
@@ -221,7 +306,10 @@ app.post("/auth/logout", authenticate, (req, res) => {
 app.use("/todos", authenticate);
 
 app.get("/todos", (_req, res) => {
-    res.json(todos);
+    const rows = database.prepare(
+        "SELECT id, title, description, done FROM todos ORDER BY id",
+    ).all() as TodoRow[];
+    res.json(rows.map(toTodo));
 });
 
 app.post("/todos", (req, res) => {
@@ -231,14 +319,10 @@ app.post("/todos", (req, res) => {
         return;
     }
 
-    const id = nextTodoId++;
-
-    todos.push({
-        id: id,
-        title,
-        description,
-        done: false,
-    });
+    const result = database.prepare(
+        "INSERT INTO todos (title, description, done) VALUES (?, ?, 0)",
+    ).run(title, description);
+    const id = Number(result.lastInsertRowid);
     res.status(201).json({
         id: id,
         title: title,
@@ -249,8 +333,10 @@ app.post("/todos", (req, res) => {
 
 app.patch("/todos/:id", (req, res) => {
     const todoId = parseInt(req.params.id, 10);
-    const todo = todos.find((t) => t.id === todoId);
-    if (!todo) {
+    const existingTodo = database.prepare(
+        "SELECT id, title, description, done FROM todos WHERE id = ?",
+    ).get(todoId) as TodoRow | undefined;
+    if (!existingTodo) {
         res.status(404).json({ error: "Todo not found" });
         return;
     }
@@ -274,23 +360,35 @@ app.patch("/todos/:id", (req, res) => {
         return;
     }
 
-    if (title !== undefined) todo.title = title.trim();
-    if (description !== undefined) todo.description = description;
-    if (done !== undefined) todo.done = done;
+    const updates: string[] = [];
+    const values: (string | number)[] = [];
+    if (title !== undefined) {
+        updates.push("title = ?");
+        values.push(title.trim());
+    }
+    if (description !== undefined) {
+        updates.push("description = ?");
+        values.push(description);
+    }
+    if (done !== undefined) {
+        updates.push("done = ?");
+        values.push(done ? 1 : 0);
+    }
 
-    res.json(
-        todo
-    );
+    database.prepare(`UPDATE todos SET ${updates.join(", ")} WHERE id = ?`).run(...values, todoId);
+    const updatedTodo = database.prepare(
+        "SELECT id, title, description, done FROM todos WHERE id = ?",
+    ).get(todoId) as TodoRow;
+    res.json(toTodo(updatedTodo));
 });
 
 app.delete("/todos/:id", (req, res) => {
     const todoId = parseInt(req.params.id, 10);
-    const todoIndex = todos.findIndex((t) => t.id === todoId);
-    if (todoIndex === -1) {
+    const result = database.prepare("DELETE FROM todos WHERE id = ?").run(todoId);
+    if (Number(result.changes) === 0) {
         res.status(404).json({ error: "Todo not found" });
         return;
     }
-    todos.splice(todoIndex, 1);
     res.json({
         id: todoId,
         message: "Todo deleted successfully"
@@ -298,7 +396,10 @@ app.delete("/todos/:id", (req, res) => {
 });
 
 app.get("/admin/users", authenticate, requireAdmin, (_req, res) => {
-    res.json(users.map(({ id, email, role }) => ({ id, email, role })));
+    const users = database.prepare(
+        "SELECT id, email, role FROM users ORDER BY email",
+    ).all();
+    res.json(users);
 });
 
 async function createBootstrapAdmin(): Promise<void> {
@@ -315,16 +416,18 @@ async function createBootstrapAdmin(): Promise<void> {
     if (!isValidEmail(normalizedEmail) || !isValidPassword(password)) {
         throw new Error("Bootstrap admin credentials are invalid (password must be 8-72 bytes)");
     }
-    if (users.some((user) => user.email === normalizedEmail)) {
+    if (findUserByEmail(normalizedEmail)) {
         return;
     }
 
-    users.push({
-        id: randomUUID(),
-        email: normalizedEmail,
-        passwordHash: await bcrypt.hash(password, PASSWORD_HASH_ROUNDS),
-        role: "admin",
-    });
+    database.prepare(
+        "INSERT INTO users (id, email, password_hash, role) VALUES (?, ?, ?, ?) ON CONFLICT(email) DO NOTHING",
+    ).run(
+        randomUUID(),
+        normalizedEmail,
+        await bcrypt.hash(password, PASSWORD_HASH_ROUNDS),
+        "admin",
+    );
 }
 
 await createBootstrapAdmin();
